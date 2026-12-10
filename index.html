@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Læsespillet — Læs og leg</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="screen-home" class="screen active">
+      <h1>📖 Læsespillet</h1>
+      <p class="subtitle">Læs højt — hver sætning giver stjerner ⭐</p>
+      <div id="total-stars" class="total-stars"></div>
+      <div id="story-list" class="story-list"></div>
+    </section>
+
+    <section id="screen-story" class="screen">
+      <header class="story-header">
+        <button id="btn-back" class="btn btn-small">← Tilbage</button>
+        <h2 id="story-title"></h2>
+        <div id="story-stars" class="story-stars"></div>
+      </header>
+
+      <div class="path-wrap">
+        <div class="path">
+          <div id="path-marker" class="path-marker">🚶</div>
+          <div class="path-flag">🏁</div>
+        </div>
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+      </div>
+
+      <div id="story-text" class="story-text"></div>
+
+      <div id="feedback" class="feedback"></div>
+
+      <div class="controls">
+        <button id="btn-listen" class="btn btn-mic" title="Læs højt!">🎤<span>Læs højt</span></button>
+        <button id="btn-hear" class="btn btn-small" title="Hør sætningen">🔊 Hør sætningen</button>
+        <button id="btn-type" class="btn btn-small" title="Skriv sætningen">⌨️ Skriv</button>
+      </div>
+
+      <div id="typing-area" class="typing-area hidden">
+        <input id="typing-input" type="text" autocomplete="off" placeholder="Skriv sætningen her…">
+        <button id="btn-type-ok" class="btn btn-small">OK</button>
+      </div>
+
+      <p id="speech-status" class="speech-status"></p>
+    </section>
+
+    <section id="screen-celebration" class="screen">
+      <div class="celebration-card">
+        <div class="celebration-emoji">🎉</div>
+        <h2>Godt gået!</h2>
+        <p>Du har læst hele historien!</p>
+        <div id="celebration-stars" class="celebration-stars"></div>
+        <button id="btn-next-story" class="btn"> næste historie ▶</button>
+        <button id="btn-home" class="btn btn-small">Til forsiden</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/stories.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
