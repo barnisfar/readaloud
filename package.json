@@ -1,0 +1,13 @@
+{
+  "name": "readaloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Læsespillet — læsespil til 1. klasse med stjerner, mønter og butik",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

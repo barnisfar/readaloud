@@ -10,8 +10,23 @@
   <main id="app">
     <section id="screen-home" class="screen active">
       <h1>📖 Læsespillet</h1>
-      <p class="subtitle">Læs højt — hver sætning giver stjerner ⭐</p>
+      <p class="subtitle">Læs højt — hver sætning giver stjerner ⭐ og mønter 🪙</p>
       <div id="total-stars" class="total-stars"></div>
+      <div id="total-coins" class="total-coins"></div>
+      <div class="map-bar">
+        <div class="map-card player-card">
+          <span class="map-emoji">🏠</span>
+          <div>
+            <div class="map-label">Mit hjem</div>
+            <div id="player-avatar" class="player-avatar">🚶</div>
+            <div id="owned-items" class="owned-items"></div>
+          </div>
+        </div>
+        <button id="btn-shop" class="map-card shop-card" type="button">
+          <span class="map-emoji">🛒</span>
+          <span class="map-label">Butikken</span>
+        </button>
+      </div>
       <div id="story-list" class="story-list"></div>
     </section>
 
@@ -48,12 +63,24 @@
       <p id="speech-status" class="speech-status"></p>
     </section>
 
+    <section id="screen-shop" class="screen">
+      <header class="story-header">
+        <button id="btn-shop-back" class="btn btn-small">← Tilbage</button>
+        <h2>🛒 Butikken</h2>
+        <div id="shop-coins" class="story-stars"></div>
+      </header>
+      <p class="subtitle">Køb sjove ting med dine mønter 🪙</p>
+      <div id="shop-feedback" class="feedback"></div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </section>
+
     <section id="screen-celebration" class="screen">
       <div class="celebration-card">
         <div class="celebration-emoji">🎉</div>
         <h2>Godt gået!</h2>
         <p>Du har læst hele historien!</p>
         <div id="celebration-stars" class="celebration-stars"></div>
+        <div id="celebration-coins" class="celebration-coins"></div>
         <button id="btn-next-story" class="btn"> næste historie ▶</button>
         <button id="btn-home" class="btn btn-small">Til forsiden</button>
       </div>

@@ -2,6 +2,7 @@ const STORIES = [
   {
     id: "katten-mia",
     title: "Katten Mia",
+    place: "🐱",
     sentences: [
       "Mia er en lille kat.",
       "Mia kan lide at lege.",
@@ -13,6 +14,7 @@ const STORIES = [
   {
     id: "hunden-max",
     title: "Hunden Max",
+    place: "🐶",
     sentences: [
       "Max er en glad hund.",
       "Max kan give pote.",
@@ -24,6 +26,7 @@ const STORIES = [
   {
     id: "aeplet",
     title: "Æblet",
+    place: "🍎",
     sentences: [
       "Æblet er rødt.",
       "Det hænger på træet.",
@@ -35,6 +38,7 @@ const STORIES = [
   {
     id: "sol-og-sommer",
     title: "Sol og sommer",
+    place: "☀️",
     sentences: [
       "Solen skinner i dag.",
       "Børnene leger ude.",
