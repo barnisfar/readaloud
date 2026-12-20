@@ -344,9 +344,9 @@ function buyItem(i) {
   state.progress.coins = totalCoins() - item.price;
   state.progress.owned.push(item.emoji);
   saveProgress();
+  renderShop();
   fb.textContent = `Du købte ${item.emoji} ${item.name}! 🎉`;
   fb.className = "feedback good";
-  renderShop();
 }
 
 function init() {
