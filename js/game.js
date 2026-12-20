@@ -1,20 +1,35 @@
 const STORAGE_KEY = "laesespillet-v1";
 
+const SHOP_ITEMS = [
+  { emoji: "🍭", name: "Slik", price: 4 },
+  { emoji: "🍦", name: "Is", price: 5 },
+  { emoji: "🎈", name: "Ballon", price: 8 },
+  { emoji: "🧸", name: "Bamse", price: 10 },
+  { emoji: "🪁", name: "Drage", price: 12 },
+  { emoji: "🎁", name: "Gave", price: 15 },
+  { emoji: "🛼", name: "Rulleskøjter", price: 18 },
+  { emoji: "🚀", name: "Raket", price: 20 },
+  { emoji: "🐶", name: "Hvalp", price: 25 },
+  { emoji: "👑", name: "Krone", price: 30 }
+];
+
 const state = {
   storyIndex: 0,
   sentenceIndex: 0,
   progress: loadProgress(),
   recognition: null,
   listening: false,
-  heardBuffer: ""
+  heardBuffer: "",
+  coinsThisStory: 0
 };
 
 function loadProgress() {
+  const defaults = { stories: {}, coins: 0, owned: [] };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return Object.assign(defaults, JSON.parse(raw));
   } catch (e) { /* ignore */ }
-  return { stories: {} };
+  return defaults;
 }
 
 function saveProgress() {
@@ -32,6 +47,15 @@ function totalStars() {
 
 function maxStars() {
   return STORIES.reduce((sum, s) => sum + s.sentences.length * 3, 0);
+}
+
+function totalCoins() {
+  return state.progress.coins || 0;
+}
+
+function addCoins(n) {
+  state.progress.coins = totalCoins() + n;
+  saveProgress();
 }
 
 function showScreen(id) {
@@ -96,6 +120,10 @@ function starsFor(score) {
 function renderHome() {
   document.getElementById("total-stars").textContent =
     `⭐ ${totalStars()} af ${maxStars()} stjerner i alt`;
+  document.getElementById("total-coins").textContent = `🪙 ${totalCoins()} mønter`;
+  const owned = state.progress.owned || [];
+  document.getElementById("owned-items").textContent =
+    owned.length ? owned.join(" ") : "Ingen ting endnu — køb noget i butikken!";
   const list = document.getElementById("story-list");
   list.innerHTML = "";
   STORIES.forEach((story, i) => {
@@ -104,7 +132,7 @@ function renderHome() {
     const done = stars >= max;
     const card = document.createElement("div");
     card.className = "story-card" + (done ? " done" : "");
-    card.innerHTML = `<span>${done ? "🏆" : "📖"} ${story.title}</span><span class="card-stars">${"⭐".repeat(stars)}${"☆".repeat(max - stars)}</span>`;
+    card.innerHTML = `<span>${done ? "🏆" : story.place || "📖"} ${story.title}</span><span class="card-stars">${"⭐".repeat(stars)}${"☆".repeat(max - stars)}</span>`;
     card.addEventListener("click", () => startStory(i));
     list.appendChild(card);
   });
@@ -115,6 +143,7 @@ function startStory(index) {
   state.storyIndex = index;
   state.sentenceIndex = 0;
   state.heardBuffer = "";
+  state.coinsThisStory = 0;
   stopListening();
   const story = STORIES[index];
   document.getElementById("story-title").textContent = story.title;
@@ -159,6 +188,8 @@ function setFeedback(msg, cls) {
 function advanceSentence(score) {
   const story = STORIES[state.storyIndex];
   const stars = starsFor(score);
+  addCoins(stars);
+  state.coinsThisStory += stars;
   const entry = state.progress.stories[story.id] || { stars: 0, best: [] };
   entry.stars = Math.min(entry.stars + stars, story.sentences.length * 3);
   entry.best = entry.best || [];
@@ -186,6 +217,7 @@ function showCelebration() {
   const earned = state.progress.stories[story.id]?.stars || 0;
   const max = story.sentences.length * 3;
   document.getElementById("celebration-stars").textContent = `${"⭐".repeat(earned)}${"☆".repeat(max - earned)}`;
+  document.getElementById("celebration-coins").textContent = `+${state.coinsThisStory} 🪙 mønter tjent!`;
   const nextBtn = document.getElementById("btn-next-story");
   const nextIndex = state.storyIndex + 1;
   nextBtn.style.display = nextIndex < STORIES.length ? "" : "none";
@@ -277,9 +309,51 @@ function submitTyped() {
   advanceSentence(score);
 }
 
+function renderShop() {
+  document.getElementById("shop-coins").textContent = `🪙 ${totalCoins()}`;
+  const grid = document.getElementById("shop-grid");
+  grid.innerHTML = "";
+  SHOP_ITEMS.forEach((item, i) => {
+    const owned = (state.progress.owned || []).includes(item.emoji);
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "shop-item" + (owned ? " owned" : "");
+    card.innerHTML = `<span class="shop-emoji">${item.emoji}</span><span class="shop-name">${item.name}</span><span class="shop-price">${owned ? "Ejer ✔" : "🪙 " + item.price}</span>`;
+    card.addEventListener("click", () => buyItem(i));
+    grid.appendChild(card);
+  });
+  const fb = document.getElementById("shop-feedback");
+  fb.textContent = "";
+  fb.className = "feedback";
+  showScreen("screen-shop");
+}
+
+function buyItem(i) {
+  const item = SHOP_ITEMS[i];
+  const fb = document.getElementById("shop-feedback");
+  if ((state.progress.owned || []).includes(item.emoji)) {
+    fb.textContent = `Du ejer allerede ${item.emoji} ${item.name}!`;
+    fb.className = "feedback ok";
+    return;
+  }
+  if (totalCoins() < item.price) {
+    fb.textContent = `Ikke nok mønter til ${item.emoji} ${item.name} — du mangler 🪙 ${item.price - totalCoins()}!`;
+    fb.className = "feedback ok";
+    return;
+  }
+  state.progress.coins = totalCoins() - item.price;
+  state.progress.owned.push(item.emoji);
+  saveProgress();
+  fb.textContent = `Du købte ${item.emoji} ${item.name}! 🎉`;
+  fb.className = "feedback good";
+  renderShop();
+}
+
 function init() {
   document.getElementById("btn-back").addEventListener("click", () => { stopListening(); renderHome(); });
   document.getElementById("btn-home").addEventListener("click", renderHome);
+  document.getElementById("btn-shop").addEventListener("click", renderShop);
+  document.getElementById("btn-shop-back").addEventListener("click", renderHome);
   document.getElementById("btn-listen").addEventListener("click", () => {
     if (state.listening) stopListening();
     else startListening();
