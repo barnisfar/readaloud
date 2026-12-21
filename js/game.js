@@ -55,6 +55,37 @@ function showScreen(id) {
   document.getElementById(id).classList.add("active");
 }
 
+function route() {
+  const hash = location.hash;
+  const storyMatch = /^#\/historie\/(\d+)$/.exec(hash);
+  if (storyMatch) {
+    const index = parseInt(storyMatch[1], 10);
+    if (index >= 0 && index < STORIES.length) {
+      startStory(index, true);
+      return;
+    }
+  }
+  if (hash === "#/butik") {
+    renderShop();
+    return;
+  }
+  renderHome();
+}
+
+let programmaticHash = false;
+
+function syncHash(hash) {
+  if (location.hash !== hash) {
+    programmaticHash = true;
+    location.hash = hash;
+    setTimeout(() => { programmaticHash = false; }, 0);
+  }
+}
+
+window.addEventListener("hashchange", () => {
+  if (!programmaticHash) route();
+});
+
 function normalize(text) {
   return text.toLowerCase().replace(/[.,!?;:"'«»()\-]/g, " ").replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").split(/\s+/).filter(Boolean);
 }
@@ -125,11 +156,17 @@ function renderHome() {
     list.appendChild(card);
   });
   showScreen("screen-home");
+  syncHash("#/");
 }
 
-function startStory(index) {
+function startStory(index, fromRoute) {
   state.storyIndex = index;
-  state.sentenceIndex = 0;
+  const done = storyDone(STORIES[index].id);
+  state.sentenceIndex = fromRoute ? Math.min(done, STORIES[index].sentences.length) : 0;
+  if (fromRoute && state.sentenceIndex >= STORIES[index].sentences.length) {
+    renderHome();
+    return;
+  }
   state.heardBuffer = "";
   state.coinsThisStory = 0;
   stopListening();
@@ -137,6 +174,7 @@ function startStory(index) {
   document.getElementById("story-title").textContent = story.title;
   renderStory();
   showScreen("screen-story");
+  if (!fromRoute) syncHash(`#/historie/${index}`);
 }
 
 function renderStory() {
@@ -332,6 +370,7 @@ function renderShop() {
   fb.textContent = "";
   fb.className = "feedback";
   showScreen("screen-shop");
+  syncHash("#/butik");
 }
 
 function buyItem(i) {
@@ -374,7 +413,7 @@ function init() {
     if (e.key === "Enter") submitTyped();
   });
   setupSpeech();
-  renderHome();
+  route();
 }
 
 document.addEventListener("DOMContentLoaded", init);
