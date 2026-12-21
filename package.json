@@ -2,7 +2,7 @@
   "name": "readaloud",
   "version": "1.0.0",
   "private": true,
-  "description": "Læsespillet — læsespil til 1. klasse med stjerner, mønter og butik",
+  "description": "Læsespillet — læsespil til 1. klasse med mønter, pung og butik",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed"

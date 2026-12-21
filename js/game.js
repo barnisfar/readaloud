@@ -36,17 +36,9 @@ function saveProgress() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
 }
 
-function storyStars(storyId) {
+function storyDone(storyId) {
   const s = state.progress.stories[storyId];
-  return s ? s.stars : 0;
-}
-
-function totalStars() {
-  return STORIES.reduce((sum, s) => sum + storyStars(s.id), 0);
-}
-
-function maxStars() {
-  return STORIES.reduce((sum, s) => sum + s.sentences.length * 3, 0);
+  return s ? s.done : 0;
 }
 
 function totalCoins() {
@@ -111,28 +103,24 @@ function matchScore(targetText, heardText) {
   return matched / target.length;
 }
 
-function starsFor(score) {
+function coinsFor(score) {
   if (score >= 0.9) return 3;
   if (score >= 0.7) return 2;
   return 1;
 }
 
 function renderHome() {
-  document.getElementById("total-stars").textContent =
-    `⭐ ${totalStars()} af ${maxStars()} stjerner i alt`;
-  document.getElementById("total-coins").textContent = `🪙 ${totalCoins()} mønter`;
+  document.getElementById("total-coins").textContent = `👛 🪙 ${totalCoins()} mønter`;
   const owned = state.progress.owned || [];
   document.getElementById("owned-items").textContent =
     owned.length ? owned.join(" ") : "Ingen ting endnu — køb noget i butikken!";
   const list = document.getElementById("story-list");
   list.innerHTML = "";
   STORIES.forEach((story, i) => {
-    const stars = storyStars(story.id);
-    const max = story.sentences.length * 3;
-    const done = stars >= max;
+    const done = storyDone(story.id) >= story.sentences.length;
     const card = document.createElement("div");
     card.className = "story-card" + (done ? " done" : "");
-    card.innerHTML = `<span>${done ? "🏆" : story.place || "📖"} ${story.title}</span><span class="card-stars">${"⭐".repeat(stars)}${"☆".repeat(max - stars)}</span>`;
+    card.innerHTML = `<span>${done ? "🏆" : story.place || "📖"} ${story.title}</span>`;
     card.addEventListener("click", () => startStory(i));
     list.appendChild(card);
   });
@@ -162,14 +150,36 @@ function renderStory() {
     textEl.appendChild(span);
   });
   updatePath();
-  renderStoryStars();
+  updateCoinPurse();
 }
 
-function renderStoryStars() {
-  const story = STORIES[state.storyIndex];
-  const earned = state.progress.stories[story.id]?.stars || 0;
-  const max = story.sentences.length * 3;
-  document.getElementById("story-stars").textContent = `${"⭐".repeat(earned)}${"☆".repeat(max - earned)}`;
+function updateCoinPurse() {
+  document.getElementById("purse-count").textContent = totalCoins();
+}
+
+function animateCoinGain(n) {
+  const purse = document.getElementById("coin-purse");
+  const from = document.getElementById("feedback").getBoundingClientRect();
+  const to = purse.getBoundingClientRect();
+  const fly = document.createElement("div");
+  fly.className = "coin-fly";
+  fly.textContent = `+${n} 🪙`;
+  const startX = from.left + from.width / 2;
+  const startY = from.top + from.height / 2;
+  fly.style.left = startX + "px";
+  fly.style.top = startY + "px";
+  document.body.appendChild(fly);
+  requestAnimationFrame(() => {
+    fly.style.transform = `translate(${to.left + to.width / 2 - startX}px, ${to.top + to.height / 2 - startY}px) scale(0.5)`;
+    fly.style.opacity = "0.8";
+  });
+  setTimeout(() => {
+    fly.remove();
+    purse.classList.remove("pop");
+    void purse.offsetWidth;
+    purse.classList.add("pop");
+    updateCoinPurse();
+  }, 650);
 }
 
 function updatePath() {
@@ -187,20 +197,20 @@ function setFeedback(msg, cls) {
 
 function advanceSentence(score) {
   const story = STORIES[state.storyIndex];
-  const stars = starsFor(score);
-  addCoins(stars);
-  state.coinsThisStory += stars;
-  const entry = state.progress.stories[story.id] || { stars: 0, best: [] };
-  entry.stars = Math.min(entry.stars + stars, story.sentences.length * 3);
-  entry.best = entry.best || [];
-  entry.best[state.sentenceIndex] = Math.max(entry.best[state.sentenceIndex] || 0, stars);
+  const coins = coinsFor(score);
+  addCoins(coins);
+  state.coinsThisStory += coins;
+  const entry = state.progress.stories[story.id] || { done: 0 };
+  entry.done = Math.min(entry.done + 1, story.sentences.length);
   state.progress.stories[story.id] = entry;
   saveProgress();
 
+  animateCoinGain(coins);
+
   const pct = Math.round(score * 100);
-  if (stars === 3) setFeedback(`Perfekt! ${pct}% rigtigt — 3 stjerner! ⭐⭐⭐`, "good");
-  else if (stars === 2) setFeedback(`Godt! ${pct}% rigtigt — 2 stjerner! ⭐⭐`, "good");
-  else setFeedback(`Delvist rigtigt (${pct}%) — 1 stjerne! ⭐ Prøv igen næste gang!`, "ok");
+  if (coins === 3) setFeedback(`Perfekt! ${pct}% rigtigt — +3 🪙`, "good");
+  else if (coins === 2) setFeedback(`Godt! ${pct}% rigtigt — +2 🪙`, "good");
+  else setFeedback(`Delvist rigtigt (${pct}%) — +1 🪙 Prøv igen næste gang!`, "ok");
 
   state.sentenceIndex++;
   state.heardBuffer = "";
@@ -213,10 +223,6 @@ function advanceSentence(score) {
 
 function showCelebration() {
   stopListening();
-  const story = STORIES[state.storyIndex];
-  const earned = state.progress.stories[story.id]?.stars || 0;
-  const max = story.sentences.length * 3;
-  document.getElementById("celebration-stars").textContent = `${"⭐".repeat(earned)}${"☆".repeat(max - earned)}`;
   document.getElementById("celebration-coins").textContent = `+${state.coinsThisStory} 🪙 mønter tjent!`;
   const nextBtn = document.getElementById("btn-next-story");
   const nextIndex = state.storyIndex + 1;

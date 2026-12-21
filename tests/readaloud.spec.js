@@ -8,8 +8,7 @@ function seedProgress(progress) {
 
 test("forsiden viser området med hjem, butik og 4 historie-steder", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#total-coins")).toHaveText("🪙 0 mønter");
-  await expect(page.locator("#total-stars")).toContainText("0 af");
+  await expect(page.locator("#total-coins")).toHaveText("👛 🪙 0 mønter");
   await expect(page.locator(".player-card")).toContainText("Mit hjem");
   await expect(page.locator(".player-avatar")).toHaveText("🚶");
   await expect(page.locator("#btn-shop")).toContainText("Butikken");
@@ -18,27 +17,30 @@ test("forsiden viser området med hjem, butik og 4 historie-steder", async ({ pa
   await expect(page.locator(".owned-items")).toContainText("Ingen ting endnu");
 });
 
-test("læs en sætning med Skriv: tjen 3 stjerner og 3 mønter", async ({ page }) => {
+test("læs en sætning med Skriv: tjen 3 mønter der flyver i pungen", async ({ page }) => {
   await page.goto("/");
   await page.locator(".story-card").first().click();
   await expect(page.locator("#story-title")).toHaveText("Katten Mia");
+  await expect(page.locator("#coin-purse")).toBeVisible();
+  await expect(page.locator("#purse-count")).toHaveText("0");
 
   await page.locator("#btn-type").click();
   await page.locator("#typing-input").fill("Mia er en lille kat.");
   await page.locator("#btn-type-ok").click();
 
-  await expect(page.locator("#feedback")).toContainText("3 stjerner");
+  await expect(page.locator(".coin-fly")).toHaveCount(1);
+  await expect(page.locator("#feedback")).toContainText("+3 🪙");
   await expect(page.locator(".sentence.done")).toHaveCount(1);
+  await expect(page.locator("#purse-count")).toHaveText("3");
 
   await page.locator("#btn-back").click();
-  await expect(page.locator("#total-coins")).toHaveText("🪙 3 mønter");
-  await expect(page.locator("#total-stars")).toContainText("⭐ 3 af");
+  await expect(page.locator("#total-coins")).toHaveText("👛 🪙 3 mønter");
 });
 
 test("butikken: køb slik med mønter og se det ved hjemmet", async ({ page }) => {
   await page.addInitScript(seedProgress({ stories: {}, coins: 10, owned: [] }));
   await page.goto("/");
-  await expect(page.locator("#total-coins")).toHaveText("🪙 10 mønter");
+  await expect(page.locator("#total-coins")).toHaveText("👛 🪙 10 mønter");
 
   await page.locator("#btn-shop").click();
   await expect(page.locator("#screen-shop.active")).toBeVisible();
@@ -50,7 +52,7 @@ test("butikken: køb slik med mønter og se det ved hjemmet", async ({ page }) =
   await expect(page.locator("#shop-coins")).toHaveText("🪙 6");
 
   await page.locator("#btn-shop-back").click();
-  await expect(page.locator("#total-coins")).toHaveText("🪙 6 mønter");
+  await expect(page.locator("#total-coins")).toHaveText("👛 🪙 6 mønter");
   await expect(page.locator("#owned-items")).toContainText("🍭");
 });
 
