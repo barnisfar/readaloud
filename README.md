@@ -1,5 +1,7 @@
 # Læsespillet 📖
 
+🎮 **[Spil det her](https://barnisfar.github.io/readaloud/)**
+
 Et læsespil til 1. klasses niveau. Barnet læser korte historier højt, og hver læst sætning giver fremdrift i spillet (en figur går hen ad en sti) samt 1–3 mønter 🪙 i pungen 👛.
 
 ## Funktioner
