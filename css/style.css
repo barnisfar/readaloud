@@ -19,17 +19,6 @@ h2 { font-size: 1.4rem; }
 
 .subtitle { text-align: center; font-size: 1.1rem; margin-bottom: 12px; }
 
-.total-stars {
-  text-align: center;
-  font-size: 1.3rem;
-  background: #fff;
-  border: 3px solid #ffd54a;
-  border-radius: 16px;
-  padding: 8px;
-  margin-bottom: 16px;
-  box-shadow: 0 3px 0 #e0b93c;
-}
-
 .total-coins {
   text-align: center;
   font-size: 1.3rem;
@@ -109,7 +98,6 @@ button.map-card:hover { transform: scale(1.02); }
   transition: transform 0.1s;
 }
 .story-card:hover { transform: scale(1.02); }
-.story-card .card-stars { font-size: 1.1rem; }
 .story-card.done { border-color: #ffd54a; }
 
 .story-header {
@@ -121,7 +109,39 @@ button.map-card:hover { transform: scale(1.02); }
   flex-wrap: wrap;
 }
 
-.story-stars { font-size: 1.2rem; }
+.coin-purse {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff8e1;
+  border: 3px solid #ffb300;
+  border-radius: 16px;
+  padding: 6px 14px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #b8860b;
+  box-shadow: 0 3px 0 #e09e00;
+  white-space: nowrap;
+}
+.coin-purse.pop { animation: pursePop 0.5s ease; }
+@keyframes pursePop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25) rotate(-5deg); }
+  70% { transform: scale(0.95) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+
+.coin-fly {
+  position: fixed;
+  z-index: 100;
+  transform: translate(-50%, -50%);
+  font-size: 1.7rem;
+  font-weight: bold;
+  color: #b8860b;
+  text-shadow: 0 2px 0 #fff;
+  pointer-events: none;
+  transition: transform 0.65s ease-in, opacity 0.65s ease-in;
+}
 
 .path-wrap { margin-bottom: 16px; }
 
@@ -238,6 +258,5 @@ button.map-card:hover { transform: scale(1.02); }
 }
 .celebration-emoji { font-size: 4rem; animation: bounce 1s infinite; }
 @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-.celebration-stars { font-size: 2.4rem; margin: 12px 0 8px; }
-.celebration-coins { font-size: 1.5rem; font-weight: bold; color: #b8860b; margin-bottom: 16px; }
+.celebration-coins { font-size: 1.8rem; font-weight: bold; color: #b8860b; margin: 12px 0 16px; }
 .celebration-card .btn { margin: 6px; }
