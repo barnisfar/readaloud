@@ -9,24 +9,22 @@
 <body>
   <main id="app">
     <section id="screen-home" class="screen active">
-      <h1>📖 Læsespillet</h1>
+      <h1>📚 Læsespillet</h1>
       <p class="subtitle">Læs højt — hver sætning giver mønter 🪙 i din pung 👛</p>
       <div id="total-coins" class="total-coins"></div>
-      <div class="map-bar">
-        <div class="map-card player-card">
-          <span class="map-emoji">🏠</span>
-          <div>
-            <div class="map-label">Mit hjem</div>
-            <div id="player-avatar" class="player-avatar">🚶</div>
-            <div id="owned-items" class="owned-items"></div>
-          </div>
-        </div>
-        <button id="btn-shop" class="map-card shop-card" type="button">
+      <div class="top-bar">
+        <button id="btn-shop" class="shop-card" type="button">
           <span class="map-emoji">🛒</span>
-          <span class="map-label">Butikken</span>
+          <span class="map-label">Butikken — klistermærker &amp; bogomslag</span>
         </button>
       </div>
-      <div id="story-list" class="story-list"></div>
+      <div id="sticker-tray-wrap" class="sticker-tray-wrap hidden">
+        <div class="sticker-tray-label">Dine klistermærker og omslag — klik på én og så på en bog for at dekorere den 👆</div>
+        <div id="sticker-tray" class="sticker-tray"></div>
+      </div>
+      <div id="decorate-hint" class="decorate-hint hidden"></div>
+      <div id="shelf" class="shelf"></div>
+      <div class="shelf-board"></div>
     </section>
 
     <section id="screen-story" class="screen">
@@ -68,9 +66,12 @@
         <h2>🛒 Butikken</h2>
         <div id="shop-coins" class="coin-purse"></div>
       </header>
-      <p class="subtitle">Køb sjove ting med dine mønter 🪙</p>
+      <p class="subtitle">Køb klistermærker og bogomslag med dine mønter 🪙</p>
       <div id="shop-feedback" class="feedback"></div>
-      <div id="shop-grid" class="shop-grid"></div>
+      <h3 class="shop-section-title">✨ Klistermærker til bøgerne</h3>
+      <div id="sticker-grid" class="shop-grid"></div>
+      <h3 class="shop-section-title">🎨 Bogomslag (mønstre)</h3>
+      <div id="cover-grid" class="shop-grid"></div>
     </section>
 
     <section id="screen-celebration" class="screen">

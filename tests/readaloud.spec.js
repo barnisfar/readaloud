@@ -6,20 +6,18 @@ function seedProgress(progress) {
   return `localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(progress))});`;
 }
 
-test("forsiden viser området med hjem, butik og 4 historie-steder", async ({ page }) => {
+test("forsiden viser reolen med 4 bøger, pung og butik", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#total-coins")).toHaveText("👛 🪙 0 mønter");
-  await expect(page.locator(".player-card")).toContainText("Mit hjem");
-  await expect(page.locator(".player-avatar")).toHaveText("🚶");
   await expect(page.locator("#btn-shop")).toContainText("Butikken");
-  await expect(page.locator(".story-card")).toHaveCount(4);
-  await expect(page.locator(".story-card").first()).toContainText("Katten Mia");
-  await expect(page.locator(".owned-items")).toContainText("Ingen ting endnu");
+  await expect(page.locator("#shelf .book")).toHaveCount(4);
+  await expect(page.locator("#shelf .book").first()).toContainText("Katten Mia");
+  await expect(page.locator("#sticker-tray-wrap")).toBeHidden();
 });
 
 test("læs en sætning med Skriv: tjen 3 mønter der flyver i pungen", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".story-card").first().click();
+  await page.locator("#shelf .book").first().click();
   await expect(page.locator("#story-title")).toHaveText("Katten Mia");
   await expect(page.locator("#coin-purse")).toBeVisible();
   await expect(page.locator("#purse-count")).toHaveText("0");
@@ -37,31 +35,62 @@ test("læs en sætning med Skriv: tjen 3 mønter der flyver i pungen", async ({ 
   await expect(page.locator("#total-coins")).toHaveText("👛 🪙 3 mønter");
 });
 
-test("butikken: køb slik med mønter og se det ved hjemmet", async ({ page }) => {
-  await page.addInitScript(seedProgress({ stories: {}, coins: 10, owned: [] }));
+test("butikken: køb et klistermærke og dekorér en bog på reolen med det", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 10, owned: [], ownedCovers: [], stickers: {}, covers: {} }));
   await page.goto("/");
   await expect(page.locator("#total-coins")).toHaveText("👛 🪙 10 mønter");
 
   await page.locator("#btn-shop").click();
   await expect(page.locator("#screen-shop.active")).toBeVisible();
   await expect(page.locator("#shop-coins")).toHaveText("🪙 10");
-  await expect(page.locator(".shop-item")).toHaveCount(10);
+  await expect(page.locator("#sticker-grid .shop-item")).toHaveCount(10);
+  await expect(page.locator("#cover-grid .shop-item")).toHaveCount(4);
 
-  await page.locator(".shop-item").first().click();
-  await expect(page.locator("#shop-feedback")).toContainText("Du købte 🍭 Slik");
+  await page.locator("#sticker-grid .shop-item").first().click();
+  await expect(page.locator("#shop-feedback")).toContainText("Du købte klistermærket ⭐ Stjerne");
   await expect(page.locator("#shop-coins")).toHaveText("🪙 6");
 
   await page.locator("#btn-shop-back").click();
   await expect(page.locator("#total-coins")).toHaveText("👛 🪙 6 mønter");
-  await expect(page.locator("#owned-items")).toContainText("🍭");
+  await expect(page.locator("#sticker-tray-wrap")).toBeVisible();
+  await expect(page.locator("#sticker-tray .tray-chip")).toHaveCount(1);
+
+  await page.locator("#sticker-tray .tray-chip").first().click();
+  await expect(page.locator("#decorate-hint")).toBeVisible();
+  await page.locator("#shelf .book").first().click();
+  await expect(page.locator("#shelf .book").first().locator(".book-sticker")).toHaveText("⭐");
 });
 
-test("butikken: besked når der ikke er nok mønter", async ({ page }) => {
-  await page.addInitScript(seedProgress({ stories: {}, coins: 2, owned: [] }));
+test("dekorér: klik på et klistermærke på bogen for at tage det af igen", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 0, owned: ["⭐"], ownedCovers: [], stickers: { "katten-mia": ["⭐"] }, covers: {} }));
+  await page.goto("/");
+  await expect(page.locator("#shelf .book").first().locator(".book-sticker")).toHaveText("⭐");
+  await page.locator("#shelf .book").first().locator(".book-sticker").click();
+  await expect(page.locator("#shelf .book").first().locator(".book-sticker")).toHaveCount(0);
+});
+
+test("butikken: køb et bogomslag og læg mønsteret på en bog", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 20, owned: [], ownedCovers: [], stickers: {}, covers: {} }));
   await page.goto("/");
   await page.locator("#btn-shop").click();
 
-  await page.locator(".shop-item").last().click();
+  await page.locator("#cover-grid .shop-item").first().click();
+  await expect(page.locator("#shop-feedback")).toContainText("Du købte bogomslaget Striber");
+  await expect(page.locator("#shop-coins")).toHaveText("🪙 14");
+
+  await page.locator("#btn-shop-back").click();
+  await expect(page.locator("#sticker-tray .tray-chip")).toHaveCount(1);
+  await page.locator("#sticker-tray .tray-chip").first().click();
+  await page.locator("#shelf .book").first().click();
+  await expect(page.locator("#shelf .book").first()).toHaveClass(/cover-stripes/);
+});
+
+test("butikken: besked når der ikke er nok mønter", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 2, owned: [], ownedCovers: [], stickers: {}, covers: {} }));
+  await page.goto("/");
+  await page.locator("#btn-shop").click();
+
+  await page.locator("#sticker-grid .shop-item").last().click();
   await expect(page.locator("#shop-feedback")).toContainText("Ikke nok mønter");
   await expect(page.locator("#shop-coins")).toHaveText("🪙 2");
 });

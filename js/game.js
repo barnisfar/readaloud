@@ -1,16 +1,24 @@
 const STORAGE_KEY = "laesespillet-v1";
 
-const SHOP_ITEMS = [
-  { emoji: "🍭", name: "Slik", price: 4 },
-  { emoji: "🍦", name: "Is", price: 5 },
-  { emoji: "🎈", name: "Ballon", price: 8 },
-  { emoji: "🧸", name: "Bamse", price: 10 },
-  { emoji: "🪁", name: "Drage", price: 12 },
-  { emoji: "🎁", name: "Gave", price: 15 },
-  { emoji: "🛼", name: "Rulleskøjter", price: 18 },
-  { emoji: "🚀", name: "Raket", price: 20 },
-  { emoji: "🐶", name: "Hvalp", price: 25 },
+const STICKERS = [
+  { emoji: "⭐", name: "Stjerne", price: 4 },
+  { emoji: "🌈", name: "Regnbue", price: 5 },
+  { emoji: "🍓", name: "Jordbær", price: 6 },
+  { emoji: "🦄", name: "Enhjørning", price: 8 },
+  { emoji: "🐞", name: "Mariehøne", price: 10 },
+  { emoji: "🚀", name: "Raket", price: 12 },
+  { emoji: "🌸", name: "Blomst", price: 14 },
+  { emoji: "⚽", name: "Fodbold", price: 16 },
+  { emoji: "🎈", name: "Ballon", price: 18 },
   { emoji: "👑", name: "Krone", price: 30 }
+];
+
+// Bogomslag som rene CSS-baggrundsmønstre — se .cover-* i style.css
+const COVERS = [
+  { id: "stripes", name: "Striber", price: 6 },
+  { id: "dots", name: "Prikker", price: 8 },
+  { id: "checker", name: "Tern", price: 10 },
+  { id: "zigzag", name: "Zigzag", price: 12 }
 ];
 
 const state = {
@@ -20,11 +28,12 @@ const state = {
   recognition: null,
   listening: false,
   heardBuffer: "",
-  coinsThisStory: 0
+  coinsThisStory: 0,
+  pendingItem: null
 };
 
 function loadProgress() {
-  const defaults = { stories: {}, coins: 0, owned: [] };
+  const defaults = { stories: {}, coins: 0, owned: [], ownedCovers: [], stickers: {}, covers: {} };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return Object.assign(defaults, JSON.parse(raw));
@@ -142,24 +151,132 @@ function coinsFor(score) {
 
 function renderHome() {
   document.getElementById("total-coins").textContent = `👛 🪙 ${totalCoins()} mønter`;
-  const owned = state.progress.owned || [];
-  document.getElementById("owned-items").textContent =
-    owned.length ? owned.join(" ") : "Ingen ting endnu — køb noget i butikken!";
-  const list = document.getElementById("story-list");
-  list.innerHTML = "";
+  renderTray();
+  const shelf = document.getElementById("shelf");
+  shelf.innerHTML = "";
   STORIES.forEach((story, i) => {
     const done = storyDone(story.id) >= story.sentences.length;
-    const card = document.createElement("div");
-    card.className = "story-card" + (done ? " done" : "");
-    card.innerHTML = `<span>${done ? "🏆" : story.place || "📖"} ${story.title}</span>`;
-    card.addEventListener("click", () => startStory(i));
-    list.appendChild(card);
+    const book = document.createElement("div");
+    book.className = "book" + (done ? " done" : "") + coverClassFor(story.id);
+    book.dataset.index = i;
+
+    const cover = document.createElement("div");
+    cover.className = "book-cover";
+    cover.textContent = story.place || "📖";
+    book.appendChild(cover);
+
+    const title = document.createElement("div");
+    title.className = "book-title";
+    title.textContent = story.title;
+    book.appendChild(title);
+
+    const stickers = document.createElement("div");
+    stickers.className = "book-stickers";
+    (state.progress.stickers[story.id] || []).forEach(emoji => {
+      const s = document.createElement("span");
+      s.className = "book-sticker";
+      s.textContent = emoji;
+      s.title = "Klik for at tage klistermærket af igen";
+      s.addEventListener("click", (e) => {
+        e.stopPropagation();
+        removeStickerFromBook(story.id, emoji);
+      });
+      stickers.appendChild(s);
+    });
+    book.appendChild(stickers);
+
+    if (done) {
+      const trophy = document.createElement("div");
+      trophy.className = "book-trophy";
+      trophy.textContent = "🏆";
+      book.appendChild(trophy);
+    }
+
+    book.addEventListener("click", () => {
+      if (state.pendingItem) applyPendingToBook(i);
+      else startStory(i);
+    });
+    shelf.appendChild(book);
   });
   showScreen("screen-home");
   syncHash("#/");
 }
 
+function coverClassFor(storyId) {
+  const coverId = (state.progress.covers || {})[storyId];
+  return coverId ? ` cover-${coverId}` : "";
+}
+
+function renderTray() {
+  const wrap = document.getElementById("sticker-tray-wrap");
+  const tray = document.getElementById("sticker-tray");
+  const hint = document.getElementById("decorate-hint");
+  tray.innerHTML = "";
+  const owned = state.progress.owned || [];
+  const ownedCovers = state.progress.ownedCovers || [];
+  if (!owned.length && !ownedCovers.length) {
+    wrap.classList.add("hidden");
+    hint.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+  owned.forEach(emoji => tray.appendChild(trayChip({ type: "sticker", value: emoji, label: emoji })));
+  ownedCovers.forEach(id => {
+    const cover = COVERS.find(c => c.id === id);
+    if (cover) tray.appendChild(trayChip({ type: "cover", value: id, label: cover.name, previewClass: `cover-${id}` }));
+  });
+  if (state.pendingItem) {
+    hint.textContent = `Sæt ${state.pendingItem.label} på en bog — klik på bogen på reolen 👆`;
+    hint.classList.remove("hidden");
+  } else {
+    hint.classList.add("hidden");
+  }
+}
+
+function trayChip(item) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "tray-chip" + (item.previewClass ? " " + item.previewClass : "") +
+    (state.pendingItem && state.pendingItem.type === item.type && state.pendingItem.value === item.value ? " selected" : "");
+  chip.innerHTML = item.previewClass
+    ? `<span class="chip-preview ${item.previewClass}"></span><span class="chip-name">${item.label}</span>`
+    : `<span class="chip-emoji">${item.label}</span>`;
+  chip.addEventListener("click", () => {
+    if (state.pendingItem && state.pendingItem.type === item.type && state.pendingItem.value === item.value) {
+      state.pendingItem = null;
+    } else {
+      state.pendingItem = item;
+    }
+    renderTray();
+  });
+  return chip;
+}
+
+function applyPendingToBook(index) {
+  const story = STORIES[index];
+  const item = state.pendingItem;
+  if (!item) return;
+  if (item.type === "sticker") {
+    const arr = state.progress.stickers[story.id] || (state.progress.stickers[story.id] = []);
+    if (!arr.includes(item.value)) arr.push(item.value);
+  } else if (item.type === "cover") {
+    state.progress.covers[story.id] = item.value;
+  }
+  saveProgress();
+  state.pendingItem = null;
+  renderHome();
+}
+
+function removeStickerFromBook(storyId, emoji) {
+  const arr = state.progress.stickers[storyId] || [];
+  const idx = arr.indexOf(emoji);
+  if (idx >= 0) arr.splice(idx, 1);
+  saveProgress();
+  renderHome();
+}
+
 function startStory(index, fromRoute) {
+  state.pendingItem = null;
   state.storyIndex = index;
   const done = storyDone(STORIES[index].id);
   state.sentenceIndex = fromRoute ? Math.min(done, STORIES[index].sentences.length) : 0;
@@ -355,16 +472,27 @@ function submitTyped() {
 
 function renderShop() {
   document.getElementById("shop-coins").textContent = `🪙 ${totalCoins()}`;
-  const grid = document.getElementById("shop-grid");
-  grid.innerHTML = "";
-  SHOP_ITEMS.forEach((item, i) => {
+  const stickerGrid = document.getElementById("sticker-grid");
+  stickerGrid.innerHTML = "";
+  STICKERS.forEach((item, i) => {
     const owned = (state.progress.owned || []).includes(item.emoji);
     const card = document.createElement("button");
     card.type = "button";
     card.className = "shop-item" + (owned ? " owned" : "");
     card.innerHTML = `<span class="shop-emoji">${item.emoji}</span><span class="shop-name">${item.name}</span><span class="shop-price">${owned ? "Ejer ✔" : "🪙 " + item.price}</span>`;
-    card.addEventListener("click", () => buyItem(i));
-    grid.appendChild(card);
+    card.addEventListener("click", () => buySticker(i));
+    stickerGrid.appendChild(card);
+  });
+  const coverGrid = document.getElementById("cover-grid");
+  coverGrid.innerHTML = "";
+  COVERS.forEach((cover, i) => {
+    const owned = (state.progress.ownedCovers || []).includes(cover.id);
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "shop-item cover-item" + (owned ? " owned" : "");
+    card.innerHTML = `<span class="shop-emoji cover-preview cover-${cover.id}"></span><span class="shop-name">${cover.name}</span><span class="shop-price">${owned ? "Ejer ✔" : "🪙 " + cover.price}</span>`;
+    card.addEventListener("click", () => buyCover(i));
+    coverGrid.appendChild(card);
   });
   const fb = document.getElementById("shop-feedback");
   fb.textContent = "";
@@ -373,8 +501,8 @@ function renderShop() {
   syncHash("#/butik");
 }
 
-function buyItem(i) {
-  const item = SHOP_ITEMS[i];
+function buySticker(i) {
+  const item = STICKERS[i];
   const fb = document.getElementById("shop-feedback");
   if ((state.progress.owned || []).includes(item.emoji)) {
     fb.textContent = `Du ejer allerede ${item.emoji} ${item.name}!`;
@@ -390,7 +518,28 @@ function buyItem(i) {
   state.progress.owned.push(item.emoji);
   saveProgress();
   renderShop();
-  fb.textContent = `Du købte ${item.emoji} ${item.name}! 🎉`;
+  fb.textContent = `Du købte klistermærket ${item.emoji} ${item.name}! Gå til reolen og sæt det på en bog 🎉`;
+  fb.className = "feedback good";
+}
+
+function buyCover(i) {
+  const cover = COVERS[i];
+  const fb = document.getElementById("shop-feedback");
+  if ((state.progress.ownedCovers || []).includes(cover.id)) {
+    fb.textContent = `Du ejer allerede omslaget ${cover.name}!`;
+    fb.className = "feedback ok";
+    return;
+  }
+  if (totalCoins() < cover.price) {
+    fb.textContent = `Ikke nok mønter til omslaget ${cover.name} — du mangler 🪙 ${cover.price - totalCoins()}!`;
+    fb.className = "feedback ok";
+    return;
+  }
+  state.progress.coins = totalCoins() - cover.price;
+  state.progress.ownedCovers.push(cover.id);
+  saveProgress();
+  renderShop();
+  fb.textContent = `Du købte bogomslaget ${cover.name}! Gå til reolen og læg det på en bog 🎨`;
   fb.className = "feedback good";
 }
 
