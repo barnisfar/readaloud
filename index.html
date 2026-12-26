@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Læsespillet — Læs og leg</title>
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Bump ?v= ved ændringer i css/js, så cachede filer ikke hænger igen efter deploy -->
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <main id="app">
@@ -19,7 +20,7 @@
         </button>
       </div>
       <div id="sticker-tray-wrap" class="sticker-tray-wrap hidden">
-        <div class="sticker-tray-label">Dine klistermærker og omslag — klik på én og så på en bog for at dekorere den 👆</div>
+        <div class="sticker-tray-label">Dine klistermærker og omslag — træk én hen på en bog, eller klik på én og så på bogen 👆</div>
         <div id="sticker-tray" class="sticker-tray"></div>
       </div>
       <div id="decorate-hint" class="decorate-hint hidden"></div>
@@ -86,7 +87,7 @@
     </section>
   </main>
 
-  <script src="js/stories.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/stories.js?v=3"></script>
+  <script src="js/game.js?v=3"></script>
 </body>
 </html>

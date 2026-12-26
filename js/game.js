@@ -1,5 +1,8 @@
 const STORAGE_KEY = "laesespillet-v1";
 
+// MIME-type til drag'n'drop af dekorationer (bakke -> bog, bog -> bog)
+const DRAG_MIME = "application/x-readaloud-item";
+
 const STICKERS = [
   { emoji: "⭐", name: "Stjerne", price: 4 },
   { emoji: "🌈", name: "Regnbue", price: 5 },
@@ -176,7 +179,13 @@ function renderHome() {
       const s = document.createElement("span");
       s.className = "book-sticker";
       s.textContent = emoji;
-      s.title = "Klik for at tage klistermærket af igen";
+      s.title = "Klik for at tage klistermærket af igen — eller træk det hen på en anden bog";
+      s.draggable = true;
+      s.addEventListener("dragstart", (e) => {
+        e.stopPropagation();
+        e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ type: "sticker", value: emoji, label: emoji, fromStory: story.id }));
+        e.dataTransfer.effectAllowed = "move";
+      });
       s.addEventListener("click", (e) => {
         e.stopPropagation();
         removeStickerFromBook(story.id, emoji);
@@ -185,12 +194,46 @@ function renderHome() {
     });
     book.appendChild(stickers);
 
+    // Sample af bogomslagets mønster, vist på bogen under dekorationerne
+    const coverId = (state.progress.covers || {})[story.id];
+    if (coverId) {
+      const coverDef = COVERS.find(c => c.id === coverId);
+      const sample = document.createElement("div");
+      sample.className = "book-cover-sample";
+      sample.title = `Bogomslag: ${coverDef ? coverDef.name : coverId}`;
+      const swatch = document.createElement("span");
+      swatch.className = `cover-preview cover-${coverId}`;
+      sample.appendChild(swatch);
+      book.appendChild(sample);
+    }
+
     if (done) {
       const trophy = document.createElement("div");
       trophy.className = "book-trophy";
       trophy.textContent = "🏆";
       book.appendChild(trophy);
     }
+
+    book.addEventListener("dragover", (e) => {
+      if (e.dataTransfer.types.includes(DRAG_MIME)) {
+        e.preventDefault();
+        // dropEffect skal være tilladt af kildens effectAllowed, ellers afvises drop
+        const allowed = e.dataTransfer.effectAllowed || "copy";
+        e.dataTransfer.dropEffect = allowed.includes("move") ? "move" : "copy";
+        book.classList.add("drag-over");
+      }
+    });
+    book.addEventListener("dragleave", () => book.classList.remove("drag-over"));
+    book.addEventListener("drop", (e) => {
+      const raw = e.dataTransfer.getData(DRAG_MIME);
+      book.classList.remove("drag-over");
+      if (!raw) return;
+      e.preventDefault();
+      try {
+        const item = JSON.parse(raw);
+        if (item && item.type) applyItemToBook(item, i);
+      } catch (err) { /* ugyldig drag-data — ignorer */ }
+    });
 
     book.addEventListener("click", () => {
       if (state.pendingItem) applyPendingToBook(i);
@@ -226,7 +269,7 @@ function renderTray() {
     if (cover) tray.appendChild(trayChip({ type: "cover", value: id, label: cover.name, previewClass: `cover-${id}` }));
   });
   if (state.pendingItem) {
-    hint.textContent = `Sæt ${state.pendingItem.label} på en bog — klik på bogen på reolen 👆`;
+    hint.textContent = `Sæt ${state.pendingItem.label} på en bog — træk den hen på bogen, eller klik på bogen 👆`;
     hint.classList.remove("hidden");
   } else {
     hint.classList.add("hidden");
@@ -241,6 +284,11 @@ function trayChip(item) {
   chip.innerHTML = item.previewClass
     ? `<span class="chip-preview ${item.previewClass}"></span><span class="chip-name">${item.label}</span>`
     : `<span class="chip-emoji">${item.label}</span>`;
+  chip.draggable = true;
+  chip.addEventListener("dragstart", (e) => {
+    e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ type: item.type, value: item.value, label: item.label }));
+    e.dataTransfer.effectAllowed = "copy";
+  });
   chip.addEventListener("click", () => {
     if (state.pendingItem && state.pendingItem.type === item.type && state.pendingItem.value === item.value) {
       state.pendingItem = null;
@@ -253,10 +301,19 @@ function trayChip(item) {
 }
 
 function applyPendingToBook(index) {
+  applyItemToBook(state.pendingItem, index);
+}
+
+function applyItemToBook(item, index) {
   const story = STORIES[index];
-  const item = state.pendingItem;
   if (!item) return;
   if (item.type === "sticker") {
+    // Trækkes klistermærket fra en anden bog, fjernes det der først
+    if (item.fromStory && item.fromStory !== story.id) {
+      const src = state.progress.stickers[item.fromStory] || [];
+      const idx = src.indexOf(item.value);
+      if (idx >= 0) src.splice(idx, 1);
+    }
     const arr = state.progress.stickers[story.id] || (state.progress.stickers[story.id] = []);
     if (!arr.includes(item.value)) arr.push(item.value);
   } else if (item.type === "cover") {
