@@ -64,6 +64,14 @@ function showScreen(id) {
   document.getElementById(id).classList.add("active");
 }
 
+// Slå op på et element uden at kaste en kryptisk TypeError hvis HTML og JS
+// ikke hænger sammen (f.eks. cachede filer efter et deploy)
+function el(id) {
+  const node = document.getElementById(id);
+  if (!node) console.error(`readaloud: #${id} findes ikke i HTML'en — ryd browsercache og prøv igen`);
+  return node;
+}
+
 function route() {
   const hash = location.hash;
   const storyMatch = /^#\/historie\/(\d+)$/.exec(hash);
@@ -150,9 +158,12 @@ function coinsFor(score) {
 }
 
 function renderHome() {
-  document.getElementById("total-coins").textContent = `👛 🪙 ${totalCoins()} mønter`;
+  const coins = el("total-coins");
+  if (!coins) return;
+  coins.textContent = `👛 🪙 ${totalCoins()} mønter`;
   renderTray();
-  const shelf = document.getElementById("shelf");
+  const shelf = el("shelf");
+  if (!shelf) return;
   shelf.innerHTML = "";
   STORIES.forEach((story, i) => {
     const done = storyDone(story.id) >= story.sentences.length;
@@ -208,9 +219,10 @@ function coverClassFor(storyId) {
 }
 
 function renderTray() {
-  const wrap = document.getElementById("sticker-tray-wrap");
-  const tray = document.getElementById("sticker-tray");
-  const hint = document.getElementById("decorate-hint");
+  const wrap = el("sticker-tray-wrap");
+  const tray = el("sticker-tray");
+  const hint = el("decorate-hint");
+  if (!wrap || !tray || !hint) return;
   tray.innerHTML = "";
   const owned = state.progress.owned || [];
   const ownedCovers = state.progress.ownedCovers || [];
@@ -471,8 +483,12 @@ function submitTyped() {
 }
 
 function renderShop() {
-  document.getElementById("shop-coins").textContent = `🪙 ${totalCoins()}`;
-  const stickerGrid = document.getElementById("sticker-grid");
+  const shopCoins = el("shop-coins");
+  const stickerGrid = el("sticker-grid");
+  const coverGrid = el("cover-grid");
+  const fb = el("shop-feedback");
+  if (!shopCoins || !stickerGrid || !coverGrid || !fb) return;
+  shopCoins.textContent = `🪙 ${totalCoins()}`;
   stickerGrid.innerHTML = "";
   STICKERS.forEach((item, i) => {
     const owned = (state.progress.owned || []).includes(item.emoji);
@@ -483,7 +499,6 @@ function renderShop() {
     card.addEventListener("click", () => buySticker(i));
     stickerGrid.appendChild(card);
   });
-  const coverGrid = document.getElementById("cover-grid");
   coverGrid.innerHTML = "";
   COVERS.forEach((cover, i) => {
     const owned = (state.progress.ownedCovers || []).includes(cover.id);
@@ -494,7 +509,6 @@ function renderShop() {
     card.addEventListener("click", () => buyCover(i));
     coverGrid.appendChild(card);
   });
-  const fb = document.getElementById("shop-feedback");
   fb.textContent = "";
   fb.className = "feedback";
   showScreen("screen-shop");
@@ -503,7 +517,8 @@ function renderShop() {
 
 function buySticker(i) {
   const item = STICKERS[i];
-  const fb = document.getElementById("shop-feedback");
+  const fb = el("shop-feedback");
+  if (!fb) return;
   if ((state.progress.owned || []).includes(item.emoji)) {
     fb.textContent = `Du ejer allerede ${item.emoji} ${item.name}!`;
     fb.className = "feedback ok";
@@ -524,7 +539,8 @@ function buySticker(i) {
 
 function buyCover(i) {
   const cover = COVERS[i];
-  const fb = document.getElementById("shop-feedback");
+  const fb = el("shop-feedback");
+  if (!fb) return;
   if ((state.progress.ownedCovers || []).includes(cover.id)) {
     fb.textContent = `Du ejer allerede omslaget ${cover.name}!`;
     fb.className = "feedback ok";
