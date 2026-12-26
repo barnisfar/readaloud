@@ -6,6 +6,36 @@ function seedProgress(progress) {
   return `localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(progress))});`;
 }
 
+// Fang uncaught exceptions (pageerror) i hver test — en fejlslagen side fejler testen
+let pageErrors = [];
+
+test.beforeEach(async ({ page }) => {
+  pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err));
+});
+
+test.afterEach(async () => {
+  expect(pageErrors.map(e => String(e))).toEqual([]);
+});
+
+test("alle ruter loader uden uncaught page errors", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#screen-home.active")).toBeVisible();
+  await expect(page.locator("#shelf .book")).toHaveCount(4);
+
+  await page.goto("/#/butik");
+  await expect(page.locator("#screen-shop.active")).toBeVisible();
+
+  await page.goto("/#/historie/0");
+  await expect(page.locator("#screen-story.active")).toBeVisible();
+
+  await page.goto("/#/historie/3");
+  await expect(page.locator("#screen-story.active")).toBeVisible();
+
+  await page.goto("/#/");
+  await expect(page.locator("#screen-home.active")).toBeVisible();
+});
+
 test("forsiden viser reolen med 4 bøger, pung og butik", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#total-coins")).toHaveText("👛 🪙 0 mønter");
