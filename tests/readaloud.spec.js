@@ -124,3 +124,45 @@ test("butikken: besked når der ikke er nok mønter", async ({ page }) => {
   await expect(page.locator("#shop-feedback")).toContainText("Ikke nok mønter");
   await expect(page.locator("#shop-coins")).toHaveText("🪙 2");
 });
+
+test("drag'n'drop: træk et klistermærke fra bakken og slip det på en bog", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 0, owned: ["⭐"], ownedCovers: [], stickers: {}, covers: {} }));
+  await page.goto("/");
+  await expect(page.locator("#shelf .book").first().locator(".book-sticker")).toHaveCount(0);
+
+  await page.locator("#sticker-tray .tray-chip").first().dragTo(page.locator("#shelf .book").first());
+  await expect(page.locator("#shelf .book").first().locator(".book-sticker")).toHaveText("⭐");
+});
+
+test("drag'n'drop: træk et bogomslag fra bakken og slip det på en bog", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 0, owned: [], ownedCovers: ["stripes"], stickers: {}, covers: {} }));
+  await page.goto("/");
+  await expect(page.locator("#shelf .book").first()).not.toHaveClass(/cover-stripes/);
+
+  await page.locator("#sticker-tray .tray-chip").first().dragTo(page.locator("#shelf .book").first());
+  await expect(page.locator("#shelf .book").first()).toHaveClass(/cover-stripes/);
+});
+
+test("drag'n'drop: træk et klistermærke fra én bog over på en anden", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 0, owned: ["⭐"], ownedCovers: [], stickers: { "katten-mia": ["⭐"], "hunden-max": [] }, covers: {} }));
+  await page.goto("/");
+  await expect(page.locator("#shelf .book").first().locator(".book-sticker")).toHaveText("⭐");
+
+  await page.locator("#shelf .book").first().locator(".book-sticker").dragTo(page.locator("#shelf .book").nth(1));
+  await expect(page.locator("#shelf .book").first().locator(".book-sticker")).toHaveCount(0);
+  await expect(page.locator("#shelf .book").nth(1).locator(".book-sticker")).toHaveText("⭐");
+});
+
+test("bog med omslag viser sample af mønsteret under dekorationerne", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 0, owned: ["⭐"], ownedCovers: ["dots"], stickers: { "katten-mia": ["⭐"] }, covers: { "katten-mia": "dots" } }));
+  await page.goto("/");
+  const book = page.locator("#shelf .book").first();
+  await expect(book.locator(".book-sticker")).toHaveText("⭐");
+  const sample = book.locator(".book-cover-sample .cover-preview");
+  await expect(sample).toBeVisible();
+  await expect(sample).toHaveClass(/cover-dots/);
+
+  // Sample ligger under dekorationerne i bogens DOM-rækkefølge
+  const order = await book.evaluate(b => Array.from(b.children).map(c => c.className));
+  expect(order.indexOf("book-cover-sample")).toBeGreaterThan(order.indexOf("book-stickers"));
+});

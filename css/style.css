@@ -81,6 +81,7 @@ h2 { font-size: 1.4rem; }
   transition: transform 0.1s;
 }
 .tray-chip:hover { transform: scale(1.06); }
+.tray-chip[draggable="true"] { cursor: grab; }
 .tray-chip.selected { border-color: #ffb300; background: #fff8e1; box-shadow: 0 3px 0 #e09e00; }
 .chip-emoji { font-size: 1.5rem; }
 .chip-name { font-size: 0.9rem; font-weight: bold; color: #4a148c; }
@@ -137,7 +138,20 @@ h2 { font-size: 1.4rem; }
 .book-stickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 1.2em; }
 .book-sticker { font-size: 1.15rem; cursor: pointer; }
 .book-sticker:hover { transform: scale(1.3); display: inline-block; }
+.book-sticker[draggable="true"] { cursor: grab; }
 .book-trophy { position: absolute; top: -14px; right: -8px; font-size: 1.5rem; }
+
+.book.drag-over { outline: 3px dashed #ffb300; outline-offset: 3px; transform: translateY(-4px) scale(1.06); }
+
+.book-cover-sample { display: flex; justify-content: center; margin-top: 2px; }
+.book-cover-sample .cover-preview {
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid rgba(43, 58, 85, 0.35);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
 
 /* Bogomslag som CSS-baggrundsmønstre */
 .book.cover-stripes { background: repeating-linear-gradient(45deg, #ff8a80 0 12px, #fff 12px 24px); }
