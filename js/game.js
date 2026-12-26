@@ -291,7 +291,7 @@ function renderTray() {
 function trayChip(item) {
   const chip = document.createElement("button");
   chip.type = "button";
-  chip.className = "tray-chip" + (item.previewClass ? " " + item.previewClass : "") +
+  chip.className = "tray-chip" +
     (state.pendingItem && state.pendingItem.type === item.type && state.pendingItem.value === item.value ? " selected" : "");
   chip.innerHTML = item.previewClass
     ? `<span class="chip-preview ${item.previewClass}"></span><span class="chip-name">${item.label}</span>`

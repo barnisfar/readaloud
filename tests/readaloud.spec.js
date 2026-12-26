@@ -162,7 +162,22 @@ test("bog med omslag viser sample af mønsteret under dekorationerne", async ({ 
   await expect(sample).toBeVisible();
   await expect(sample).toHaveClass(/cover-dots/);
 
+  // Sample viser faktisk mønsteret (ikke en tom boks)
+  const sampleBg = await sample.evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(sampleBg).not.toBe("none");
+
   // Sample ligger under dekorationerne i bogens DOM-rækkefølge
   const order = await book.evaluate(b => Array.from(b.children).map(c => c.className));
   expect(order.indexOf("book-cover-sample")).toBeGreaterThan(order.indexOf("book-stickers"));
+});
+
+test("bakke: omslag-chip viser mønster-sample og er ikke selv et mønster", async ({ page }) => {
+  await page.addInitScript(seedProgress({ stories: {}, coins: 0, owned: [], ownedCovers: ["stripes"], stickers: {}, covers: {} }));
+  await page.goto("/");
+  const chip = page.locator("#sticker-tray .tray-chip").first();
+  await expect(chip).not.toHaveClass(/cover-/);
+  const preview = chip.locator(".chip-preview");
+  await expect(preview).toHaveClass(/cover-stripes/);
+  const previewBg = await preview.evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(previewBg).not.toBe("none");
 });
